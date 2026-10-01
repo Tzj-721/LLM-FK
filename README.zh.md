@@ -53,9 +53,9 @@ export OPENAI_API_KEY="YOUR_API_KEY"
 - `llm.concurrency`：模型请求的最大并发数，默认为 `4`。Profiler 按目标表、Refiner 按列对、Verifier 按独立多引用冲突组并行；Interpreter 和循环引用冲突消解串行执行。
 - `[llm.parameters]`：所有 Agent 共用的请求参数。例如取消该节及 `temperature = 0` 的注释，即可统一设置温度。
 
-## 使用预处理数据复现
+## 使用提供的预处理数据
 
-为了便于复现，提供**论文采用的五套数据集的预处理结果**。每个数据集目录包含 `prepared.json` 和 `ground_truth.csv`。后者仅列出真实外键关系，采用 `Table_A`、`Column_A`、`Table_B`、`Column_B` 四列（源列 → 目标列），仅用于评估。
+提供**论文采用的五套数据集的预处理结果**。每个数据集目录包含 `prepared.json` 和 `ground_truth.csv`。后者仅列出真实外键关系，采用 `Table_A`、`Column_A`、`Table_B`、`Column_B` 四列（源列 → 目标列），仅用于评估。
 
 | 数据集 | 目录 | 预处理候选数量 |
 |---|---|---:|
@@ -82,6 +82,10 @@ python run.py detect --input datasets/musicbrainz --config examples/detect.toml 
 ```bash
 python run.py detect --input datasets/northwind --config examples/detect.toml --output runs/northwind --resume
 ```
+
+提示词中的表样本最多展示五行，每个值最多展示前 25 个字符；超过 256 个字符的文本范围值也会缩略。截断内容会明确标记，保存的数据及统计计算仍使用完整值。
+
+接口未返回响应选项（choices）、缺少正文或拒答时，按 `llm.parse_retries` 重试（默认额外重试两次，共尝试三次）。如果每次都没有可用响应，Profiler 按空键选择继续；其他 Agent 仍报错。Profiler 的明确弃选直接接受。连接失败、格式错误或输出截断不会转换为空键。
 
 修改模型设置、提示词或输入后，请使用新的输出目录。
 

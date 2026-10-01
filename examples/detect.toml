@@ -55,7 +55,9 @@ timeout = 600
 # Additional transport retries configured on the API client for retryable request failures.
 max_retries = 2
 
-# Additional model attempts when a response cannot be parsed or fails decision validation.
+# Additional model attempts when a response is unavailable, cannot be parsed, or fails decision validation.
+# 2 means three total attempts. Profiler falls back to an empty key only when all
+# attempts lack a usable response or are refusals; malformed/truncated answers still fail.
 parse_retries = 2
 
 # --- Optional model-specific request parameters ---

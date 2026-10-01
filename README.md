@@ -53,9 +53,9 @@ The annotated configuration also provides:
 - `llm.concurrency`: maximum simultaneous model requests; `4` by default. Profiler tables, Refiner pairs, and independent Verifier multiple-reference groups run concurrently. Interpreter and cycle resolution run sequentially.
 - `[llm.parameters]`: shared request parameters for every agent. For example, uncomment this section and `temperature = 0` to set temperature for all model calls.
 
-## Reproduce with the prepared datasets
+## Run with the prepared datasets
 
-To facilitate reproduction, we provide **preprocessed results for the five datasets used in the paper**. Each dataset directory contains `prepared.json` and `ground_truth.csv`. The ground-truth file lists only true foreign-key relationships using four columns: `Table_A`, `Column_A`, `Table_B`, and `Column_B` (source → target). It is used for evaluation only.
+We provide **preprocessed results for the five datasets used in the paper**. Each dataset directory contains `prepared.json` and `ground_truth.csv`. The ground-truth file lists only true foreign-key relationships using four columns: `Table_A`, `Column_A`, `Table_B`, and `Column_B` (source → target). It is used for evaluation only.
 
 | Dataset | Directory | Preprocessing candidates |
 |---|---|---:|
@@ -82,6 +82,10 @@ To resume an interrupted run with the same input and configuration:
 ```bash
 python run.py detect --input datasets/northwind --config examples/detect.toml --output runs/northwind --resume
 ```
+
+Sample tables in prompts show at most five rows, with each value limited to its first 25 characters. Textual range values longer than 256 characters are also abbreviated. Truncated values are marked explicitly; stored data and statistical calculations retain the complete values.
+
+Missing model choices, missing content, and refusals are retried using `llm.parse_retries` (default: two retries, three attempts in total). If every attempt is unavailable, Profiler proceeds with an empty key selection; other agents still fail. Explicit Profiler abstentions are accepted immediately. Transport failures, malformed decisions, and truncated output are not converted to an empty key.
 
 Use a new output directory when changing the model settings, prompts, or input.
 

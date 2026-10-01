@@ -7,6 +7,11 @@ from ..io import digest
 from ..scope import database_key, knowledge_for
 
 
+SAMPLE_ROWS = 5
+SAMPLE_VALUE_CHARS = 25
+STAT_VALUE_CHARS = 256
+
+
 def display(value):
     return "N/A" if value is None else str(value)
 
@@ -42,7 +47,9 @@ class Prompts:
 
     @property
     def fingerprint(self):
-        return digest({"catalog": self.catalog, "database_background": self.database_background})
+        return digest({"catalog": self.catalog, "database_background": self.database_background,
+                       "presentation": {"sample_rows": SAMPLE_ROWS, "sample_value_chars": SAMPLE_VALUE_CHARS,
+                                        "stat_value_chars": STAT_VALUE_CHARS}})
 
     def render(self, name, **values):
         prompt = Template(self.catalog[name]).substitute({k: display(v) for k, v in values.items()})
@@ -75,9 +82,19 @@ class Prompts:
     def edge_name(self, pair):
         return f"{self.column_name(pair.source)} → {self.column_name(pair.target)}"
 
+    def shortened_value(self, value, limit):
+        # Bound presentation only; never mutate samples or statistical evidence.
+        text = str(value)
+        if len(text) <= limit:
+            return value
+        marker = "已截断" if self.language == "zh" else "truncated"
+        return text[:limit] + f"... [{marker}]"
+
     def sample(self, table, *, index=True, wrap=True):
         import pandas as pd
-        frame = pd.DataFrame(table.sample, columns=[c.name for c in table.columns])
+        rows = [[self.shortened_value(value, SAMPLE_VALUE_CHARS) for value in row]
+                for row in table.sample[:SAMPLE_ROWS]]
+        frame = pd.DataFrame(rows, columns=[c.name for c in table.columns])
         # Preserve literal sample values (e.g. leading-zero identifiers) during formatting.
         markdown = frame.to_markdown(index=index, disable_numparse=True)
         return "\n```markdown\n" + markdown + "\n```" if wrap else markdown
@@ -88,7 +105,8 @@ class Prompts:
         return dict(table=self.table_name(col.table), column=col.column, position=item.position,
                     type=item.native_type, length=item.avg_length, cardinality=item.cardinality,
                     rows=table.rows, ratio=round(item.cardinality / table.rows, 2) if table.rows and item.cardinality is not None else None,
-                    minimum=item.minimum, maximum=item.maximum, sample=self.sample(table))
+                    minimum=self.shortened_value(item.minimum, STAT_VALUE_CHARS),
+                    maximum=self.shortened_value(item.maximum, STAT_VALUE_CHARS), sample=self.sample(table))
 
     def column_info(self, col):
         return self.render("column", **self.column_values(col))

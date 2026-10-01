@@ -98,7 +98,7 @@ class RunContext:
                     self.state["requests"].append({k:v for k,v in entry.items() if k not in {"messages", "response"}})
                 else:
                     self.state["requests"][index]["status"] = event["status"]
-                    if event["status"] == "accepted":
+                    if event["status"] in {"accepted", "profiler_empty_fallback"}:
                         self.state["cache"][event["key"]] = event["response"]
         if count < consumed:
             raise ValueError("Response journal is shorter than the saved checkpoint")
@@ -123,6 +123,7 @@ class RunContext:
                 from ..llm import OpenAIClient
                 self.client = OpenAIClient(self.config)
                 self.owns_client = True
+        only_unavailable = True
         for attempt in range(self.config.parse_retries + 1):
             try:
                 response = self.client.complete(messages, agent=agent)
@@ -136,14 +137,21 @@ class RunContext:
                 raise RuntimeError(f"{agent} transport failed ({type(exc).__name__}); checkpoint saved") from None
             entry = {"agent": agent, "key": key, "messages": messages, "response": response.content,
                      "response_id": response.response_id, "finish_reason": response.finish_reason,
-                     "usage": response.usage, "status": "received", "attempt": attempt + 1}
+                     "usage": response.usage, "status": "received", "attempt": attempt + 1,
+                     "response_error": getattr(response, "response_error", None)}
             with self.lock:
                 index = len(self.state["requests"])
                 self.record({"kind": "request", "index": index, "entry": entry})
                 entry = {k:v for k,v in entry.items() if k not in {"messages", "response"}}
                 self.state["requests"].append(entry)
                 self.save()
+            error = entry["response_error"]
+            # Do not turn truncated output or invalid decisions into an empty key.
+            only_unavailable = only_unavailable and bool(error) and (
+                response.finish_reason in {None, "stop"} or error == "refusal")
             try:
+                if error:
+                    raise DecisionError("Model response unavailable")
                 if response.finish_reason not in {None, "stop"}:
                     raise DecisionError("Incomplete or filtered response")
                 parsed = parser(response.content)
@@ -153,6 +161,18 @@ class RunContext:
                     self.record({"kind": "decision", "index": index, "status": "invalid_decision"})
                     self.save()
                 if attempt == self.config.parse_retries:
+                    if agent == "profiler" and only_unavailable:
+                        # Both Profiler parsers accept this explicit empty decision.
+                        # Keep the fallback distinguishable from a model selection.
+                        empty = '{"pk": null}'
+                        parsed = parser(empty)
+                        with self.lock:
+                            entry["status"] = "profiler_empty_fallback"
+                            self.record({"kind": "decision", "index": index,
+                                         "status": "profiler_empty_fallback", "key": key, "response": empty})
+                            self.state["cache"][key] = empty
+                            self.save()
+                        return parsed
                     raise DecisionError(f"{agent} returned no valid decision after {attempt + 1} attempts") from None
                 continue
             with self.lock:

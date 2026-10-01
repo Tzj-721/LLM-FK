@@ -8,7 +8,7 @@ from ..prompts import Prompts
 from ..types import PreparedDataset, DetectionResult
 from .state import RunContext, run_lock
 
-PIPELINE_VERSION = 4
+PIPELINE_VERSION = 5
 
 
 def export_csv(path, pairs, prompts):
