@@ -2,16 +2,18 @@
 
 English | [简体中文](README.zh.md)
 
-Code for **LLM-FK: Multi-Agent LLM Reasoning for Foreign Key Detection in Large-Scale Complex Databases**, by Zijian Tang, Ying Zhang, Sibo Cai, and Ruoxuan Wang, Findings of ACL 2026, pp. 33201–33228. Please [cite the paper](#citation) when using this repository.
+Code for **[LLM-FK: Multi-Agent LLM Reasoning for Foreign Key Detection in Large-Scale Complex Databases](https://aclanthology.org/2026.findings-acl.1660/)**.
+
+If you find this work helpful, please [cite our paper](#citation).
 
 ## Method
 
-LLM-FK separates offline preprocessing from foreign key detection. Preprocessing collects column profiles, discovers inclusion dependencies (INDs) and minimal unique column combinations (MinUCCs), and computes candidate relationship features. The four-agent pipeline described in [the paper](#citation) then performs:
+To support practical foreign key reconstruction, LLM-FK separates preprocessing from foreign key detection. Preprocessing collects column profiles, discovers inclusion dependencies (INDs) and minimal unique column combinations (MinUCCs), and computes candidate relationship features. The detection pipeline consists of four agents:
 
-1. **Profiler**: selects referenced keys and prunes candidate relationships.
-2. **Interpreter**: generates database domain knowledge for subsequent reasoning.
-3. **Refiner**: assesses each candidate relationship using semantic and structural evidence.
-4. **Verifier**: resolves multiple-reference conflicts and cyclic references to produce the final foreign keys.
+1. **Profiler — Unique-Key-Driven Schema Decomposition**: decomposes FK detection into directed candidate column-pair validation tasks. It selects the most plausible referenced unique key from each target table's MinUCCs and prunes pairs whose target columns do not belong to the selected key.
+2. **Interpreter — Self-Augmented Domain Knowledge Injection**: analyzes the table names involved in the candidate set to infer the application domain and relevant entity knowledge, providing shared semantic context for the Refiner and Verifier.
+3. **Refiner — Multi-Perspective CoT Reasoning**: combines domain knowledge with compact structural representations of schema definitions, statistical metadata, inter-column dependencies, and sample data. It evaluates each candidate FK from syntactic, statistical, and semantic perspectives.
+4. **Verifier — Holistic Conflict Resolution**: aggregates local FK predictions into a schema topology graph and resolves multiple-reference and cyclic-reference conflicts. It first selects among competing targets, then iteratively removes the least plausible reference from the shortest cycle to obtain a globally consistent FK set.
 
 The implementation has been tested with **MySQL and CSV files**. Support for **PostgreSQL, SQL Server, cross-database foreign key detection, and a frontend visualization interface** will be further updated.
 
@@ -47,7 +49,7 @@ Prompts default to **Chinese**. Set the root-level `language = "en"` to use the 
 The annotated configuration also provides:
 
 - `database_background`: optional database context, prepended to all agent prompts; empty by default.
-- `verifier.enabled`: enables conflict reduction; `true` by default.
+- `verifier.enabled`: enables conflict resolution; `true` by default.
 - `llm.concurrency`: maximum simultaneous model requests; `4` by default. Profiler tables, Refiner pairs, and independent Verifier multiple-reference groups run concurrently. Interpreter and cycle resolution run sequentially.
 - `[llm.parameters]`: shared request parameters for every agent. For example, uncomment this section and `temperature = 0` to set temperature for all model calls.
 
@@ -101,7 +103,7 @@ These commands report precision, recall, F1, and error counts within the Profile
 
 ## Preprocess your own data
 
-Offline preprocessing does not call an LLM. The resulting directory can be passed directly to `detect --input`.
+Preprocessing does not call an LLM. The resulting directory can be passed directly to `detect --input`.
 
 ### Java and Metanome
 

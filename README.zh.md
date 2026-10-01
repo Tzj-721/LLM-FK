@@ -2,16 +2,18 @@
 
 [English](README.md) | 简体中文
 
-论文 **LLM-FK: Multi-Agent LLM Reasoning for Foreign Key Detection in Large-Scale Complex Databases** 的代码实现。作者为 Zijian Tang、Ying Zhang、Sibo Cai 和 Ruoxuan Wang，发表于 Findings of ACL 2026，第 33201–33228 页。使用本仓库时请[引用论文](#引用)。
+论文 **[LLM-FK: Multi-Agent LLM Reasoning for Foreign Key Detection in Large-Scale Complex Databases](https://aclanthology.org/2026.findings-acl.1660/)** 的代码实现。
+
+如果你觉得这项工作有帮助，请[引用我们的论文](#引用)。
 
 ## 方法概述
 
-LLM-FK 将离线预处理与外键检测分开执行。预处理收集列画像，发现包含依赖（IND）和最小唯一列组合（MinUCC），计算候选关系特征。随后执行[论文](#引用)中的四个 Agent：
+为了方便实际外键重建的使用，LLM-FK 将预处理与外键检测分离。预处理收集列画像，发现包含依赖（IND）和最小唯一列组合（MinUCC），计算候选关系特征。外键检测流程由四个 Agent 组成：
 
-1. **Profiler**：选择被引用键并剪枝候选关系。
-2. **Interpreter**：生成数据库领域知识，供后续推理使用。
-3. **Refiner**：结合语义和结构证据，逐对判断候选关系。
-4. **Verifier**：消减多引用冲突和循环引用，生成最终外键结果。
+1. **Profiler — 唯一键驱动的模式分解**：将外键检测分解为有向候选列对的验证任务。从每个目标表的 MinUCC 中选择最可能被引用的唯一键，并剪除目标列不属于所选唯一键的候选列对。
+2. **Interpreter — 自增强领域知识注入**：分析候选集涉及的表名，推断数据库的应用领域和相关实体知识，为 Refiner 和 Verifier 提供共享的语义上下文。
+3. **Refiner — 多视角 CoT 推理**：将领域知识与模式定义、统计元数据、列间依赖和样本数据的紧凑结构表示相结合，从语法、统计和语义三个视角判断每个候选外键。
+4. **Verifier — 整体冲突消解**：将局部外键预测汇总为模式拓扑图，消解多引用和循环引用冲突。先在竞争目标中选择最合理的引用，再迭代移除最短环中最不合理的引用，得到全局一致的外键集合。
 
 当前实现已经在 **MySQL 和 CSV 文件**上测试，**PostgreSQL、SQL Server、跨库外键检测和前端可视化**的支持将在后续进一步更新。
 
@@ -47,8 +49,8 @@ export OPENAI_API_KEY="YOUR_API_KEY"
 配置文件含详细英文注释，还可设置：
 
 - `database_background`：添加到所有 Agent 提示词前的数据库背景信息，默认为空。
-- `verifier.enabled`：是否启用冲突消减，默认为 `true`。
-- `llm.concurrency`：模型请求的最大并发数，默认为 `4`。Profiler 按目标表、Refiner 按列对、Verifier 按独立多引用冲突组并行；Interpreter 和循环消减串行执行。
+- `verifier.enabled`：是否启用冲突消解，默认为 `true`。
+- `llm.concurrency`：模型请求的最大并发数，默认为 `4`。Profiler 按目标表、Refiner 按列对、Verifier 按独立多引用冲突组并行；Interpreter 和循环引用冲突消解串行执行。
 - `[llm.parameters]`：所有 Agent 共用的请求参数。例如取消该节及 `temperature = 0` 的注释，即可统一设置温度。
 
 ## 使用预处理数据复现
@@ -101,7 +103,7 @@ python run.py evaluate --predictions runs/musicbrainz/foreign_keys.csv --truth d
 
 ## 预处理自己的数据
 
-离线预处理不调用大模型。生成的目录可直接作为 `detect --input` 的输入。
+预处理不调用大模型。生成的目录可直接作为 `detect --input` 的输入。
 
 ### Java 与 Metanome
 
