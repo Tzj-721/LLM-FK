@@ -104,7 +104,7 @@ python run.py evaluate --predictions runs/musicbrainz/foreign_keys.csv --truth d
 - `profiler_candidate_count`：Profiler 剪枝后保留的不同候选数量。
 - `pruned_true_foreign_keys`：提供的真实外键中，不在该候选集合中的数量。
 
-被剪掉的真实外键与 `false_negatives` 分开计数；后者表示评估候选范围内漏检的真实外键。为保持兼容，`ground_truth_outside_candidates` 仍提供相同的剪枝计数。
+被剪掉的真实外键与 `false_negatives` 分开计数；后者表示评估候选范围内漏检的真实外键。
 
 召回率的分母为提供的真实外键中被 Profiler 保留的部分；被 Profiler 排除的真实外键通过 `pruned_true_foreign_keys` 单独报告。
 
@@ -171,8 +171,6 @@ run.py           命令行入口
 ```
 
 ## 许可证
-
-Copyright 2026 Zijian Tang, Ying Zhang, Sibo Cai, and Ruoxuan Wang.
 
 LLM-FK 自身代码采用 [Apache-2.0 许可证](LICENSE)。第三方软件和数据集保留各自的许可证；第三方软件许可说明见 [external](external/README.md)。
 

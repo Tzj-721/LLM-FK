@@ -104,7 +104,7 @@ Evaluation automatically reads `candidates.csv` from the same directory as the p
 - `profiler_candidate_count`: number of distinct candidates retained by Profiler.
 - `pruned_true_foreign_keys`: number of provided true foreign keys absent from that candidate set.
 
-Pruned true foreign keys are counted separately from `false_negatives`, which counts missed true foreign keys within the evaluated candidate set. `ground_truth_outside_candidates` remains available as an equivalent pruning count for compatibility.
+Pruned true foreign keys are counted separately from `false_negatives`, which counts missed true foreign keys within the evaluated candidate set.
 
 Recall uses the provided true foreign keys retained in the Profiler candidate set as its denominator. True foreign keys excluded by Profiler are reported separately in `pruned_true_foreign_keys`.
 
@@ -171,8 +171,6 @@ run.py           Command-line entry point
 ```
 
 ## License
-
-Copyright 2026 Zijian Tang, Ying Zhang, Sibo Cai, and Ruoxuan Wang.
 
 The LLM-FK source code is licensed under the [Apache License 2.0](LICENSE). Third-party software and datasets retain their respective licenses; see [external](external/README.md) for third-party software notices.
 
