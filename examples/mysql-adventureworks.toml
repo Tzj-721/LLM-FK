@@ -1,0 +1,158 @@
+# Preprocessing configuration: read data and discover metadata without calling an LLM.
+# All file paths are resolved relative to this TOML file; credentials are read from the named environment variables.
+
+# --- 1. Data source ---
+# Preprocessing reads this source; detect uses prepared.json instead of reconnecting.
+# Connection secrets belong in environment variables. Paths are relative to this TOML file.
+[[sources]]
+
+# Unique source identifier used in saved table identities; do not reuse it for a different source.
+name = "adventureworks"
+database = "adventure_work_2019"
+schema = "adventure_work_2019"
+
+# Adapter: csv | mysql | postgres | sqlserver. The database URL must match the selected adapter.
+kind = "mysql"
+
+# Environment variable containing the SQLAlchemy connection URL, including any required credentials.
+# Example format for MySQL: mysql+pymysql://USER:PASSWORD@HOST:3306/DATABASE.
+url_env = "LLM_FK_DATABASE_URL"
+
+# Enumerate all base tables in this database.
+
+# Environment variable containing the JDBC URL used by SPIDER/HyUCC for direct database access.
+jdbc_url_env = "LLM_FK_JDBC_URL"
+
+# Environment variable containing the JDBC username; separate from the SQLAlchemy URL.
+jdbc_user_env = "LLM_FK_JDBC_USER"
+
+# Environment variable containing the JDBC password. Store its value only in the environment.
+jdbc_password_env = "LLM_FK_JDBC_PASSWORD"
+
+# Connection-establishment timeout in seconds; 0 omits the explicit driver timeout.
+connect_timeout = 120
+
+# Database query timeout in seconds for Python-side statistics/discovery; 0 means no application limit.
+# Enforcement depends on the database and driver.
+query_timeout = 0
+
+# JDBC query timeout in seconds for Java discovery; 0 means no application limit.
+jdbc_query_timeout = 0
+
+# Number of columns aggregated in one statistics query; lower this for wide or expensive tables.
+statistics_batch_size = 16
+
+# --- 2. External discovery tools ---
+# Required for the enabled Java algorithms only; imported results do not require these JARs.
+# IND and MinUCC methods are independently selected below.
+[discovery]
+
+# Path to the Metanome CLI JAR; required when running the Java discovery algorithms.
+cli_jar = "../external/metanome-cli-1.2-SNAPSHOT.jar"
+
+# Path to the SPIDER JAR for exact IND discovery. Approximate algorithms require an adapter change.
+spider_jar = "../external/SPIDER-1.2-SNAPSHOT.jar"
+
+# Path to the HyUCC JAR for discovering minimal unique column combinations.
+hyucc_jar = "../external/HyUCC-1.2-SNAPSHOT.jar"
+
+# JDBC driver JARs matching the database sources. CSV-only discovery does not need JDBC drivers.
+jdbc_jars = ["../external/mysql-connector-j-8.0.32.jar"]
+
+# Timeout in seconds for compiling the JDBC bridge; 0 disables the application deadline.
+compile_timeout = 120
+
+# JVM options for discovery subprocesses; -Xmx sets the maximum Java heap, not total process memory.
+java_options = ["-Xmx4g"]
+
+# --- 3. IND discovery ---
+# Algorithm selection for IND discovery: spider | sql | import | none.
+# spider and sql compute exact inclusion; import reads existing results; none keeps structural candidates.
+# Approximate IND extension point: replace/extend this discovery backend and define its error tolerance
+# and evidence handling. Approximate IND is not currently a built-in method name.
+# Do not use rules.target_cardinality_min as an approximate-IND tolerance.
+[discovery.ind]
+
+# IND backend to execute; see the supported methods and approximate-IND extension note above.
+method = "spider"
+
+# Algorithm timeout in seconds; 0 means unlimited computation. A timeout fails rather than saving partial discovery.
+timeout = 0
+
+# --- 4. MinUCC discovery ---
+# Choose hyucc | brute_force | import | none. Discovery does not call an LLM.
+# HyUCC searches the complete input with unlimited key width and NULL_EQUALS_NULL:true.
+# Recommended when declared keys are unavailable or MinUCC pruning is disabled/weak:
+# enable rules.target_cardinality_filter and tune rules.target_cardinality_min to limit candidates.
+# The ratio is distinct non-null target values / target rows, not source/target table sizes.
+# This heuristic can reject valid composite-key components; inspect recall before enabling it.
+# Missing cardinality statistics and zero-row targets cannot be pruned by this ratio.
+[discovery.ucc]
+
+# MinUCC backend: hyucc (Java), brute_force (exact enumeration), import (saved combinations), none (schema inference).
+method = "hyucc"
+
+# Algorithm timeout in seconds; 0 means unlimited computation. A timeout fails rather than saving partial discovery.
+timeout = 0
+
+# --- 5. Declared primary-key policy ---
+# Live SQL sources read declared PRIMARY KEY metadata, preserving composite-key order.
+# Lookup uses SQLAlchemy reflection, dialect catalogs, and a MySQL SHOW INDEX fallback.
+# Known metadata/connection failures are not treated as proof that a primary key is absent.
+[keys]
+
+# false (default): retain the MinUCC-based Profiler workflow even when a declared primary key exists.
+# true: use an existing declared primary key directly and skip UCC discovery/model selection for that table.
+# If no primary key is declared, continue with the configured UCC discovery route.
+# Consider rules.target_cardinality_filter when this fallback leaves too many candidates.
+# CSV sources have no live PK metadata; prepared datasets use their saved declared_primary_key.
+prefer_declared_primary_key = false
+
+# --- 6. Candidate filtering rules ---
+# These filters control eligible columns and column pairs; they do not select the LLM's unique key.
+# Target uniqueness and nullability checks are separate from exact/approximate IND discovery.
+[rules]
+
+# Recommended when declared keys are unavailable or MinUCC pruning is disabled/weak:
+# enable rules.target_cardinality_filter and tune rules.target_cardinality_min to limit candidates.
+# The ratio is distinct non-null target values / target rows, not source/target table sizes.
+# This heuristic can reject valid composite-key components; inspect recall before enabling it.
+# Missing cardinality statistics and zero-row targets cannot be pruned by this ratio.
+
+# Allow relationships between different columns of the same table.
+# A column referencing itself is always excluded, even when this option is true.
+allow_same_table = true
+
+# Exclude zero-row tables from candidate generation. Set false to retain schema-only candidates.
+exclude_empty_tables = true
+
+# Exclude columns containing only NULL in nonempty tables; independent of empty-table handling.
+exclude_all_null_columns = true
+
+# strict: compare normalized base types; compatible: compare type families; off: skip type filtering.
+type_matching = "strict"
+
+# Enable the explicit unsuitable_types exclusion list below.
+exclude_unsuitable_types = true
+
+# Base data types excluded when exclude_unsuitable_types is true; adapt this list to your schema.
+unsuitable_types = ["float", "double", "real", "bool", "boolean", "bit", "decimal"]
+
+# Enable a lower bound on distinct non-null target values / target table rows.
+# This is a uniqueness heuristic, not IND containment or an approximate-IND error threshold.
+target_cardinality_filter = false
+
+# Minimum target distinct-value ratio in [0, 1]; used only when target_cardinality_filter is true.
+target_cardinality_min = 0.9
+
+# If true, reject target columns containing NULL. This is independent of target cardinality.
+target_not_null_filter = false
+
+# --- 7. Relationship scope ---
+# This controls which source/target table pairs are eligible; it does not connect databases.
+[scope]
+
+# same_database: compare tables within each source/database (including its schemas).
+# cross_database: also allow pairs across databases/sources; this can greatly increase candidates.
+# Detection must use the same scope as the prepared input.
+mode = "same_database"

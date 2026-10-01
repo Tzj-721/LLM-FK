@@ -1,0 +1,5 @@
+Table_A,Column_A,Table_B,Column_B
+student,study_under,teacher,id
+student,study_under,teacher_extra,id
+teacher,id,teacher_extra,id
+teacher_extra,id,teacher,id

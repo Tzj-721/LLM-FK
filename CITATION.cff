@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "Please cite the LLM-FK paper when using this code."
+title: "LLM-FK"
+type: software
+license: Apache-2.0
+version: 0.3.0
+authors:
+  - family-names: Tang
+    given-names: Zijian
+  - family-names: Zhang
+    given-names: Ying
+  - family-names: Cai
+    given-names: Sibo
+  - family-names: Wang
+    given-names: Ruoxuan
+preferred-citation:
+  type: conference-paper
+  title: "LLM-FK: Multi-Agent LLM Reasoning for Foreign Key Detection in Large-Scale Complex Databases"
+  authors:
+    - family-names: Tang
+      given-names: Zijian
+    - family-names: Zhang
+      given-names: Ying
+    - family-names: Cai
+      given-names: Sibo
+    - family-names: Wang
+      given-names: Ruoxuan
+  collection-title: "Findings of the Association for Computational Linguistics: ACL 2026"
+  start: 33201
+  end: 33228
+  year: 2026

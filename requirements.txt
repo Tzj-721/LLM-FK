@@ -1,0 +1,7 @@
+# Python 3.10 or later; runtime dependencies for CSV and MySQL workflows.
+pandas>=2.0,<3
+tabulate>=0.9
+openai>=2.6,<3
+tomli>=2; python_version < "3.11"
+SQLAlchemy>=2,<3
+PyMySQL>=1.1

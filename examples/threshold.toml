@@ -1,0 +1,79 @@
+# Preprocessing configuration: read data and discover metadata without calling an LLM.
+# All file paths are resolved relative to this TOML file; credentials are read from the named environment variables.
+
+# --- 1. Data source ---
+# Preprocessing reads this source; detect uses prepared.json instead of reconnecting.
+# Connection secrets belong in environment variables. Paths are relative to this TOML file.
+[[sources]]
+
+# Unique source identifier used in saved table identities; do not reuse it for a different source.
+name = "synthetic"
+
+# Adapter: csv | mysql | postgres | sqlserver. The database URL must match the selected adapter.
+kind = "csv"
+
+# Directory containing source CSV tables, resolved relative to this configuration file.
+path = "edge-cases"
+
+# --- 2. Candidate filtering rules ---
+# These filters control eligible columns and column pairs; they do not select the LLM's unique key.
+# Target uniqueness and nullability checks are separate from exact/approximate IND discovery.
+[rules]
+
+# Recommended when declared keys are unavailable or MinUCC pruning is disabled/weak:
+# enable rules.target_cardinality_filter and tune rules.target_cardinality_min to limit candidates.
+# The ratio is distinct non-null target values / target rows, not source/target table sizes.
+# This heuristic can reject valid composite-key components; inspect recall before enabling it.
+# Missing cardinality statistics and zero-row targets cannot be pruned by this ratio.
+
+# Enable a lower bound on distinct non-null target values / target table rows.
+# This is a uniqueness heuristic, not IND containment or an approximate-IND error threshold.
+target_cardinality_filter = true
+
+# Minimum target distinct-value ratio in [0, 1]; used only when target_cardinality_filter is true.
+target_cardinality_min = 0.9
+
+# If true, reject target columns containing NULL. This is independent of target cardinality.
+target_not_null_filter = false
+
+# Exclude zero-row tables from candidate generation. Set false to retain schema-only candidates.
+exclude_empty_tables = false
+
+# Exclude columns containing only NULL in nonempty tables; independent of empty-table handling.
+exclude_all_null_columns = false
+
+# strict: compare normalized base types; compatible: compare type families; off: skip type filtering.
+type_matching = "off"
+
+# --- 3. IND discovery ---
+# Algorithm selection for IND discovery: spider | sql | import | none.
+# spider and sql compute exact inclusion; import reads existing results; none keeps structural candidates.
+# Approximate IND extension point: replace/extend this discovery backend and define its error tolerance
+# and evidence handling. Approximate IND is not currently a built-in method name.
+# Do not use rules.target_cardinality_min as an approximate-IND tolerance.
+[discovery.ind]
+
+# IND backend to execute; see the supported methods and approximate-IND extension note above.
+method = "none"
+
+# --- 4. MinUCC discovery ---
+# Choose hyucc | brute_force | import | none. Discovery does not call an LLM.
+# HyUCC searches the complete input with unlimited key width and NULL_EQUALS_NULL:true.
+# Recommended when declared keys are unavailable or MinUCC pruning is disabled/weak:
+# enable rules.target_cardinality_filter and tune rules.target_cardinality_min to limit candidates.
+# The ratio is distinct non-null target values / target rows, not source/target table sizes.
+# This heuristic can reject valid composite-key components; inspect recall before enabling it.
+# Missing cardinality statistics and zero-row targets cannot be pruned by this ratio.
+[discovery.ucc]
+
+# MinUCC backend: hyucc (Java), brute_force (exact enumeration), import (saved combinations), none (schema inference).
+method = "none"
+
+# --- 5. Relationship scope ---
+# This controls which source/target table pairs are eligible; it does not connect databases.
+[scope]
+
+# same_database: compare tables within each source/database (including its schemas).
+# cross_database: also allow pairs across databases/sources; this can greatly increase candidates.
+# Detection must use the same scope as the prepared input.
+mode = "same_database"

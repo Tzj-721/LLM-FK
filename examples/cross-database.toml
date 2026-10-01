@@ -1,0 +1,112 @@
+# Preprocessing configuration: read data and discover metadata without calling an LLM.
+# All file paths are resolved relative to this TOML file; credentials are read from the named environment variables.
+
+# --- 1. Relationship scope ---
+# This controls which source/target table pairs are eligible; it does not connect databases.
+[scope]
+
+# same_database: compare tables within each source/database (including its schemas).
+# cross_database: also allow pairs across databases/sources; this can greatly increase candidates.
+# Detection must use the same scope as the prepared input.
+mode = "cross_database"
+
+# --- 2. Data source ---
+# Preprocessing reads this source; detect uses prepared.json instead of reconnecting.
+# Connection secrets belong in environment variables. Paths are relative to this TOML file.
+[[sources]]
+# Optional schema selection (otherwise use the driver's default schema):
+# schema = "public" # PostgreSQL; SQL Server commonly uses "dbo".
+# schemas = ["public", "archive"] # A nonempty list overrides schema.
+
+# Unique source identifier used in saved table identities; do not reuse it for a different source.
+name = "left"
+
+# Adapter: csv | mysql | postgres | sqlserver. The database URL must match the selected adapter.
+kind = "mysql"
+
+# Environment variable containing the SQLAlchemy connection URL, including any required credentials.
+# Example format for MySQL: mysql+pymysql://USER:PASSWORD@HOST:3306/DATABASE.
+url_env = "LLM_FK_LEFT_URL"
+
+# Environment variable containing the JDBC URL used by SPIDER/HyUCC for direct database access.
+jdbc_url_env = "LLM_FK_LEFT_JDBC"
+
+# Environment variable containing the JDBC username; separate from the SQLAlchemy URL.
+jdbc_user_env = "LLM_FK_LEFT_USER"
+
+# Environment variable containing the JDBC password. Store its value only in the environment.
+jdbc_password_env = "LLM_FK_LEFT_PASSWORD"
+
+# --- 3. Data source ---
+# Preprocessing reads this source; detect uses prepared.json instead of reconnecting.
+# Connection secrets belong in environment variables. Paths are relative to this TOML file.
+[[sources]]
+# Optional schema selection (otherwise use the driver's default schema):
+# schema = "public" # PostgreSQL; SQL Server commonly uses "dbo".
+# schemas = ["public", "archive"] # A nonempty list overrides schema.
+
+# Unique source identifier used in saved table identities; do not reuse it for a different source.
+name = "right"
+
+# Adapter: csv | mysql | postgres | sqlserver. The database URL must match the selected adapter.
+kind = "mysql"
+
+# Environment variable containing the SQLAlchemy connection URL, including any required credentials.
+# Example format for MySQL: mysql+pymysql://USER:PASSWORD@HOST:3306/DATABASE.
+url_env = "LLM_FK_RIGHT_URL"
+
+# Environment variable containing the JDBC URL used by SPIDER/HyUCC for direct database access.
+jdbc_url_env = "LLM_FK_RIGHT_JDBC"
+
+# Environment variable containing the JDBC username; separate from the SQLAlchemy URL.
+jdbc_user_env = "LLM_FK_RIGHT_USER"
+
+# Environment variable containing the JDBC password. Store its value only in the environment.
+jdbc_password_env = "LLM_FK_RIGHT_PASSWORD"
+
+# --- 4. External discovery tools ---
+# Required for the enabled Java algorithms only; imported results do not require these JARs.
+# IND and MinUCC methods are independently selected below.
+[discovery]
+
+# Path to the Metanome CLI JAR; required when running the Java discovery algorithms.
+cli_jar = "../external/metanome-cli-1.2-SNAPSHOT.jar"
+
+# Path to the SPIDER JAR for exact IND discovery. Approximate algorithms require an adapter change.
+spider_jar = "../external/SPIDER-1.2-SNAPSHOT.jar"
+
+# Path to the HyUCC JAR for discovering minimal unique column combinations.
+hyucc_jar = "../external/HyUCC-1.2-SNAPSHOT.jar"
+
+# JDBC driver JARs matching the database sources. CSV-only discovery does not need JDBC drivers.
+jdbc_jars = ["../external/mysql-connector-j-8.0.32.jar"]
+
+# --- 5. IND discovery ---
+# Algorithm selection for IND discovery: spider | sql | import | none.
+# spider and sql compute exact inclusion; import reads existing results; none keeps structural candidates.
+# Approximate IND extension point: replace/extend this discovery backend and define its error tolerance
+# and evidence handling. Approximate IND is not currently a built-in method name.
+# Do not use rules.target_cardinality_min as an approximate-IND tolerance.
+[discovery.ind]
+
+# IND backend to execute; see the supported methods and approximate-IND extension note above.
+method = "spider"
+
+# Algorithm timeout in seconds; 0 means unlimited computation. A timeout fails rather than saving partial discovery.
+timeout = 0
+
+# --- 6. MinUCC discovery ---
+# Choose hyucc | brute_force | import | none. Discovery does not call an LLM.
+# HyUCC searches the complete input with unlimited key width and NULL_EQUALS_NULL:true.
+# Recommended when declared keys are unavailable or MinUCC pruning is disabled/weak:
+# enable rules.target_cardinality_filter and tune rules.target_cardinality_min to limit candidates.
+# The ratio is distinct non-null target values / target rows, not source/target table sizes.
+# This heuristic can reject valid composite-key components; inspect recall before enabling it.
+# Missing cardinality statistics and zero-row targets cannot be pruned by this ratio.
+[discovery.ucc]
+
+# MinUCC backend: hyucc (Java), brute_force (exact enumeration), import (saved combinations), none (schema inference).
+method = "hyucc"
+
+# Algorithm timeout in seconds; 0 means unlimited computation. A timeout fails rather than saving partial discovery.
+timeout = 0

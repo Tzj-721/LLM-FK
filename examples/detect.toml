@@ -1,0 +1,69 @@
+# Detection configuration: run the four agents on an existing prepared dataset.
+# This file configures the model API; preprocessing/discovery is configured separately.
+
+# --- Prompt language ---
+
+# Prompt language for detection: zh (Chinese) or en (English). This is a root-level key.
+language = "zh"
+
+# --- Database background ---
+# Optional user-provided context, prepended once to every complete agent user prompt.
+# Applies to Profiler (including schema inference), Interpreter, Refiner and Verifier.
+# Empty means no prefix. It supplements, rather than replaces, Interpreter-generated knowledge.
+# For multiple databases, describe each database explicitly; this text is shared across the run.
+# Example: database_background = "This is an academic administration system."
+database_background = ""
+
+
+# --- Conflict reduction ---
+[verifier]
+# true (default): resolve multiple-reference conflicts and directed cycles after Refiner.
+# false: skip all Verifier calls and export every Refiner-positive relationship unchanged.
+# Disabling this stage may leave multiple targets per source column and directed cycles.
+# Changing this setting or database_background requires a new output directory.
+enabled = true
+
+# --- 1. Model API and request policy ---
+# Used by detect for all four agents through an OpenAI-compatible Chat Completions endpoint.
+# Set model and base_url for your provider; api_key_env names the environment variable containing the secret.
+# PowerShell example: $env:OPENAI_API_KEY = "YOUR_SECRET". Do not put the secret in this file.
+[llm]
+
+# Exact model identifier accepted by your provider. Replace the placeholder before detection.
+model = "YOUR_MODEL_NAME"
+
+# Base URL of the provider's OpenAI-compatible API, normally including its API version path.
+# Use the base URL, not the full /chat/completions request URL.
+base_url = "https://api.openai.com/v1"
+
+# Name of the environment variable holding the API key; this value is not the key itself.
+# Preprocessing needs no model API key. Detection reads this variable when creating the client.
+api_key_env = "OPENAI_API_KEY"
+
+# Maximum simultaneous model requests; reduce it to stay within the provider's rate limits.
+# Profiler processes target tables, Refiner processes candidate pairs, and Verifier
+# resolves independent multiple-reference groups with this many worker threads.
+# Set 1 for serial execution. Interpreter and Verifier cycle removal remain serial.
+# All multiple-reference decisions finish before cycle removal; stages do not overlap.
+# The shared API client also enforces this limit on all active model requests.
+# This does not control database queries, HyUCC or SPIDER parallelism.
+concurrency = 4
+
+# Timeout per model request in seconds; must be positive (unlike discovery, 0 is not unlimited).
+timeout = 600
+
+# Additional transport retries configured on the API client for retryable request failures.
+max_retries = 2
+
+# Additional model attempts when a response cannot be parsed or fails decision validation.
+parse_retries = 2
+
+# --- Optional model-specific request parameters ---
+# Uncomment this group only if the selected endpoint supports the parameters.
+# These parameters apply to all model calls: Profiler, Interpreter, Refiner and both Verifier paths.
+# No temperature or sampling setting is forced by default.
+# Uncomment both lines below to set a shared temperature. Lower values generally reduce variation,
+# but 0 does not guarantee identical answers. Supported values depend on the provider/model.
+# Changing request parameters requires a new run directory.
+# [llm.parameters]
+# temperature = 0

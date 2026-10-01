@@ -1,0 +1,8 @@
+[
+  {"table": "student", "columns": ["id"]},
+  {"table": "student", "columns": ["name"]},
+  {"table": "teacher", "columns": ["id"]},
+  {"table": "teacher", "columns": ["name"]},
+  {"table": "teacher_extra", "columns": ["id"]},
+  {"table": "teacher_extra", "columns": ["subject"]}
+]

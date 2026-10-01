@@ -1,0 +1,33 @@
+# Preprocessing configuration: read data and discover metadata without calling an LLM.
+# All file paths are resolved relative to this TOML file; credentials are read from the named environment variables.
+
+# --- 1. Data source ---
+# Preprocessing reads this source; detect uses prepared.json instead of reconnecting.
+# Connection secrets belong in environment variables. Paths are relative to this TOML file.
+[[sources]]
+
+# Unique source identifier used in saved table identities; do not reuse it for a different source.
+name = "school"
+
+# Adapter: csv | mysql | postgres | sqlserver. The database URL must match the selected adapter.
+kind = "csv"
+
+# Directory containing source CSV tables, resolved relative to this configuration file.
+path = "school"
+
+# --- 2. External discovery tools ---
+# Required for the enabled Java algorithms only; imported results do not require these JARs.
+# IND and MinUCC methods are independently selected below.
+[discovery]
+
+# Path to the Metanome CLI JAR; required when running the Java discovery algorithms.
+cli_jar = "../external/metanome-cli-1.2-SNAPSHOT.jar"
+
+# Path to the SPIDER JAR for exact IND discovery. Approximate algorithms require an adapter change.
+spider_jar = "../external/SPIDER-1.2-SNAPSHOT.jar"
+
+# Path to the HyUCC JAR for discovering minimal unique column combinations.
+hyucc_jar = "../external/HyUCC-1.2-SNAPSHOT.jar"
+
+# JVM options for discovery subprocesses; -Xmx sets the maximum Java heap, not total process memory.
+java_options = ["-Xmx1g"]
