@@ -55,7 +55,7 @@ The annotated configuration also provides:
 
 ## Reproduce with the prepared datasets
 
-To facilitate reproduction, we provide **preprocessed results for the five datasets used in the paper**. Each dataset directory contains `prepared.json`, `labels.csv`, and a detection configuration. Labels are used for evaluation only.
+To facilitate reproduction, we provide **preprocessed results for the five datasets used in the paper**. Each dataset directory contains `prepared.json` and `ground_truth.csv`. The ground-truth file lists only true foreign-key relationships using four columns: `Table_A`, `Column_A`, `Table_B`, and `Column_B` (source → target). It is used for evaluation only.
 
 | Dataset | Directory | Preprocessing candidates |
 |---|---|---:|
@@ -75,7 +75,7 @@ python run.py detect --input datasets/adventureworks --config examples/detect.to
 python run.py detect --input datasets/musicbrainz --config examples/detect.toml --output runs/musicbrainz
 ```
 
-Each command executes all four agents. A dataset's own `config.toml` can also be passed to `--config` after filling in the model settings.
+Each command executes all four agents. All five datasets share `examples/detect.toml`; configure the model once and select the dataset with `--input`.
 
 To resume an interrupted run with the same input and configuration:
 
@@ -92,14 +92,21 @@ The main output is `runs/<dataset>/foreign_keys.csv`, containing directed relati
 Evaluate each dataset with:
 
 ```bash
-python run.py evaluate --predictions runs/northwind/foreign_keys.csv --truth datasets/northwind/labels.csv --candidates runs/northwind/candidates.csv
-python run.py evaluate --predictions runs/tpch/foreign_keys.csv --truth datasets/tpch/labels.csv --candidates runs/tpch/candidates.csv
-python run.py evaluate --predictions runs/tpce/foreign_keys.csv --truth datasets/tpce/labels.csv --candidates runs/tpce/candidates.csv
-python run.py evaluate --predictions runs/adventureworks/foreign_keys.csv --truth datasets/adventureworks/labels.csv --candidates runs/adventureworks/candidates.csv
-python run.py evaluate --predictions runs/musicbrainz/foreign_keys.csv --truth datasets/musicbrainz/labels.csv --candidates runs/musicbrainz/candidates.csv
+python run.py evaluate --predictions runs/northwind/foreign_keys.csv --truth datasets/northwind/ground_truth.csv --candidates runs/northwind/candidates.csv
+python run.py evaluate --predictions runs/tpch/foreign_keys.csv --truth datasets/tpch/ground_truth.csv --candidates runs/tpch/candidates.csv
+python run.py evaluate --predictions runs/tpce/foreign_keys.csv --truth datasets/tpce/ground_truth.csv --candidates runs/tpce/candidates.csv
+python run.py evaluate --predictions runs/adventureworks/foreign_keys.csv --truth datasets/adventureworks/ground_truth.csv --candidates runs/adventureworks/candidates.csv
+python run.py evaluate --predictions runs/musicbrainz/foreign_keys.csv --truth datasets/musicbrainz/ground_truth.csv --candidates runs/musicbrainz/candidates.csv
 ```
 
-These commands report precision, recall, F1, and error counts within the Profiler candidate set. Omit `--candidates` to evaluate against all positive labels.
+These commands report precision, recall, F1, and error counts within the supplied Profiler candidate set. They also report:
+
+- `profiler_candidate_count`: number of distinct candidates retained by Profiler.
+- `pruned_true_foreign_keys`: number of provided true foreign keys absent from that candidate set.
+
+Pruned true foreign keys are counted separately from `false_negatives`, which counts missed true foreign keys within the evaluated candidate set. `ground_truth_outside_candidates` remains available as an equivalent pruning count for compatibility.
+
+Omit `--candidates` to evaluate against all provided true foreign keys, including those excluded by Profiler. In that mode, `profiler_candidate_count` and `pruned_true_foreign_keys` are `null`, because no Profiler candidate set was supplied.
 
 ## Preprocess your own data
 
@@ -157,7 +164,7 @@ Additional annotated examples cover declared primary keys, empty-table handling,
 ```text
 src/llm_fk/       Preprocessing, four agents, prompts, and evaluation
 examples/        Annotated configurations and small CSV examples
-datasets/        Prepared datasets and labels
+datasets/        Prepared datasets and ground-truth foreign keys
 external/        Metanome, algorithm, and JDBC JARs
 requirements.txt Python dependencies
 run.py           Command-line entry point

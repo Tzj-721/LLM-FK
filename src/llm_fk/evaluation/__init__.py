@@ -1,4 +1,4 @@
-"""Label-based evaluation is separate from preprocessing and model inference."""
+"""Evaluate foreign-key predictions and Profiler pruning against ground truth."""
 import csv
 from pathlib import Path
 
@@ -37,4 +37,6 @@ def evaluate(predictions, truth, candidates=None):
             "true_positives": tp, "false_positives": len(predicted - expected),
             "false_negatives": len(expected - predicted),
             "evaluation_scope": "profiler_candidates" if candidates is not None else "all_ground_truth",
+            "profiler_candidate_count": len(candidates) if candidates is not None else None,
+            "pruned_true_foreign_keys": len(full_expected - candidates) if candidates is not None else None,
             "ground_truth_outside_candidates": len(full_expected - candidates) if candidates is not None else 0}

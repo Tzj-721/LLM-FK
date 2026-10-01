@@ -17,8 +17,8 @@ def main(argv=None):
     detect.add_argument("--resume", action="store_true")
     evaluate = sub.add_parser("evaluate", help="Evaluate predictions independently of inference")
     evaluate.add_argument("--predictions", required=True)
-    evaluate.add_argument("--truth", required=True)
-    evaluate.add_argument("--candidates", help="Restrict evaluation to Profiler candidates (paper protocol)")
+    evaluate.add_argument("--truth", required=True, help="Ground-truth foreign-key CSV; binary labels are also accepted")
+    evaluate.add_argument("--candidates", help="Profiler candidate CSV: restrict evaluation scope and report pruning counts")
     args = parser.parse_args(argv)
     try:
         if args.command == "preprocess":

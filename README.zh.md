@@ -55,7 +55,7 @@ export OPENAI_API_KEY="YOUR_API_KEY"
 
 ## 使用预处理数据复现
 
-为了便于复现，提供**论文采用的五套数据集的预处理结果**。每个数据集目录包含 `prepared.json`、`labels.csv` 和检测配置，标签仅用于评估。
+为了便于复现，提供**论文采用的五套数据集的预处理结果**。每个数据集目录包含 `prepared.json` 和 `ground_truth.csv`。后者仅列出真实外键关系，采用 `Table_A`、`Column_A`、`Table_B`、`Column_B` 四列（源列 → 目标列），仅用于评估。
 
 | 数据集 | 目录 | 预处理候选数量 |
 |---|---|---:|
@@ -75,7 +75,7 @@ python run.py detect --input datasets/adventureworks --config examples/detect.to
 python run.py detect --input datasets/musicbrainz --config examples/detect.toml --output runs/musicbrainz
 ```
 
-每条命令完整执行四个 Agent。也可填写数据集自身 `config.toml` 中的模型配置，并通过 `--config` 指定该文件。
+每条命令完整执行四个 Agent。五套数据统一使用 `examples/detect.toml`，只需配置一次模型，通过 `--input` 选择数据集。
 
 使用相同输入和配置恢复中断的运行：
 
@@ -92,14 +92,21 @@ python run.py detect --input datasets/northwind --config examples/detect.toml --
 分别评估：
 
 ```bash
-python run.py evaluate --predictions runs/northwind/foreign_keys.csv --truth datasets/northwind/labels.csv --candidates runs/northwind/candidates.csv
-python run.py evaluate --predictions runs/tpch/foreign_keys.csv --truth datasets/tpch/labels.csv --candidates runs/tpch/candidates.csv
-python run.py evaluate --predictions runs/tpce/foreign_keys.csv --truth datasets/tpce/labels.csv --candidates runs/tpce/candidates.csv
-python run.py evaluate --predictions runs/adventureworks/foreign_keys.csv --truth datasets/adventureworks/labels.csv --candidates runs/adventureworks/candidates.csv
-python run.py evaluate --predictions runs/musicbrainz/foreign_keys.csv --truth datasets/musicbrainz/labels.csv --candidates runs/musicbrainz/candidates.csv
+python run.py evaluate --predictions runs/northwind/foreign_keys.csv --truth datasets/northwind/ground_truth.csv --candidates runs/northwind/candidates.csv
+python run.py evaluate --predictions runs/tpch/foreign_keys.csv --truth datasets/tpch/ground_truth.csv --candidates runs/tpch/candidates.csv
+python run.py evaluate --predictions runs/tpce/foreign_keys.csv --truth datasets/tpce/ground_truth.csv --candidates runs/tpce/candidates.csv
+python run.py evaluate --predictions runs/adventureworks/foreign_keys.csv --truth datasets/adventureworks/ground_truth.csv --candidates runs/adventureworks/candidates.csv
+python run.py evaluate --predictions runs/musicbrainz/foreign_keys.csv --truth datasets/musicbrainz/ground_truth.csv --candidates runs/musicbrainz/candidates.csv
 ```
 
-这些命令在 Profiler 候选范围内计算精确率、召回率、F1 和错误数量。省略 `--candidates` 可按全部正例标签评估。
+这些命令在提供的 Profiler 候选范围内计算精确率、召回率、F1 和错误数量，同时输出：
+
+- `profiler_candidate_count`：Profiler 剪枝后保留的不同候选数量。
+- `pruned_true_foreign_keys`：提供的真实外键中，不在该候选集合中的数量。
+
+被剪掉的真实外键与 `false_negatives` 分开计数；后者表示评估候选范围内漏检的真实外键。为保持兼容，`ground_truth_outside_candidates` 仍提供相同的剪枝计数。
+
+省略 `--candidates` 时，按全部提供的真实外键评估，包括被 Profiler 排除的外键。此时未提供 Profiler 候选集合，`profiler_candidate_count` 和 `pruned_true_foreign_keys` 均为 `null`。
 
 ## 预处理自己的数据
 
@@ -157,7 +164,7 @@ Bash 中使用 `export NAME="VALUE"` 设置上述变量。SQLAlchemy 连接用�
 ```text
 src/llm_fk/       预处理、四个 Agent、提示词与评估
 examples/        配置及小型 CSV 示例
-datasets/        预处理数据与标签
+datasets/        预处理数据与真实外键
 external/        Metanome、算法及 JDBC JAR
 requirements.txt Python 依赖
 run.py           命令行入口

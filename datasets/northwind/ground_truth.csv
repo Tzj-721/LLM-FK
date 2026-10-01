@@ -1,0 +1,12 @@
+Table_A,Column_A,Table_B,Column_B
+EmployeeTerritories,EmployeeID,Employees,EmployeeID
+EmployeeTerritories,TerritoryID,Territories,TerritoryID
+Employees,ReportsTo,Employees,EmployeeID
+Orders,ShipVia,Shippers,ShipperID
+Products,SupplierID,Suppliers,SupplierID
+Order Details,ProductID,Products,ProductID
+Order Details,OrderID,Orders,OrderID
+Products,CategoryID,Categories,CategoryID
+Orders,CustomerID,Customers,CustomerID
+Orders,EmployeeID,Employees,EmployeeID
+Territories,RegionID,Region,RegionID

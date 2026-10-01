@@ -1,0 +1,10 @@
+Table_A,Column_A,Table_B,Column_B
+orders,O_CUSTKEY,customer,C_CUSTKEY
+nation,N_REGIONKEY,region,R_REGIONKEY
+lineitem,L_SUPPKEY,partsupp,PS_SUPPKEY
+customer,C_NATIONKEY,nation,N_NATIONKEY
+lineitem,L_PARTKEY,partsupp,PS_PARTKEY
+lineitem,L_ORDERKEY,orders,O_ORDERKEY
+supplier,S_NATIONKEY,nation,N_NATIONKEY
+partsupp,PS_SUPPKEY,supplier,S_SUPPKEY
+partsupp,PS_PARTKEY,part,P_PARTKEY
