@@ -92,21 +92,21 @@ The main output is `runs/<dataset>/foreign_keys.csv`, containing directed relati
 Evaluate each dataset with:
 
 ```bash
-python run.py evaluate --predictions runs/northwind/foreign_keys.csv --truth datasets/northwind/ground_truth.csv --candidates runs/northwind/candidates.csv
-python run.py evaluate --predictions runs/tpch/foreign_keys.csv --truth datasets/tpch/ground_truth.csv --candidates runs/tpch/candidates.csv
-python run.py evaluate --predictions runs/tpce/foreign_keys.csv --truth datasets/tpce/ground_truth.csv --candidates runs/tpce/candidates.csv
-python run.py evaluate --predictions runs/adventureworks/foreign_keys.csv --truth datasets/adventureworks/ground_truth.csv --candidates runs/adventureworks/candidates.csv
-python run.py evaluate --predictions runs/musicbrainz/foreign_keys.csv --truth datasets/musicbrainz/ground_truth.csv --candidates runs/musicbrainz/candidates.csv
+python run.py evaluate --predictions runs/northwind/foreign_keys.csv --truth datasets/northwind/ground_truth.csv
+python run.py evaluate --predictions runs/tpch/foreign_keys.csv --truth datasets/tpch/ground_truth.csv
+python run.py evaluate --predictions runs/tpce/foreign_keys.csv --truth datasets/tpce/ground_truth.csv
+python run.py evaluate --predictions runs/adventureworks/foreign_keys.csv --truth datasets/adventureworks/ground_truth.csv
+python run.py evaluate --predictions runs/musicbrainz/foreign_keys.csv --truth datasets/musicbrainz/ground_truth.csv
 ```
 
-These commands report precision, recall, F1, and error counts within the supplied Profiler candidate set. They also report:
+Evaluation automatically reads `candidates.csv` from the same directory as the prediction CSV and reports precision, recall, F1, and error counts within that Profiler candidate set. A missing candidate file causes an error. Predictions outside the candidate set are rejected. It also reports:
 
 - `profiler_candidate_count`: number of distinct candidates retained by Profiler.
 - `pruned_true_foreign_keys`: number of provided true foreign keys absent from that candidate set.
 
 Pruned true foreign keys are counted separately from `false_negatives`, which counts missed true foreign keys within the evaluated candidate set. `ground_truth_outside_candidates` remains available as an equivalent pruning count for compatibility.
 
-Omit `--candidates` to evaluate against all provided true foreign keys, including those excluded by Profiler. In that mode, `profiler_candidate_count` and `pruned_true_foreign_keys` are `null`, because no Profiler candidate set was supplied.
+Recall uses the provided true foreign keys retained in the Profiler candidate set as its denominator. True foreign keys excluded by Profiler are reported separately in `pruned_true_foreign_keys`.
 
 ## Preprocess your own data
 

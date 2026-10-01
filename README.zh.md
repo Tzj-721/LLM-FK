@@ -92,21 +92,21 @@ python run.py detect --input datasets/northwind --config examples/detect.toml --
 分别评估：
 
 ```bash
-python run.py evaluate --predictions runs/northwind/foreign_keys.csv --truth datasets/northwind/ground_truth.csv --candidates runs/northwind/candidates.csv
-python run.py evaluate --predictions runs/tpch/foreign_keys.csv --truth datasets/tpch/ground_truth.csv --candidates runs/tpch/candidates.csv
-python run.py evaluate --predictions runs/tpce/foreign_keys.csv --truth datasets/tpce/ground_truth.csv --candidates runs/tpce/candidates.csv
-python run.py evaluate --predictions runs/adventureworks/foreign_keys.csv --truth datasets/adventureworks/ground_truth.csv --candidates runs/adventureworks/candidates.csv
-python run.py evaluate --predictions runs/musicbrainz/foreign_keys.csv --truth datasets/musicbrainz/ground_truth.csv --candidates runs/musicbrainz/candidates.csv
+python run.py evaluate --predictions runs/northwind/foreign_keys.csv --truth datasets/northwind/ground_truth.csv
+python run.py evaluate --predictions runs/tpch/foreign_keys.csv --truth datasets/tpch/ground_truth.csv
+python run.py evaluate --predictions runs/tpce/foreign_keys.csv --truth datasets/tpce/ground_truth.csv
+python run.py evaluate --predictions runs/adventureworks/foreign_keys.csv --truth datasets/adventureworks/ground_truth.csv
+python run.py evaluate --predictions runs/musicbrainz/foreign_keys.csv --truth datasets/musicbrainz/ground_truth.csv
 ```
 
-这些命令在提供的 Profiler 候选范围内计算精确率、召回率、F1 和错误数量，同时输出：
+评估会自动读取预测 CSV 同目录下的 `candidates.csv`，在该 Profiler 候选范围内计算精确率、召回率、F1 和错误数量。缺少候选文件或预测结果超出候选集合时会报错。同时输出：
 
 - `profiler_candidate_count`：Profiler 剪枝后保留的不同候选数量。
 - `pruned_true_foreign_keys`：提供的真实外键中，不在该候选集合中的数量。
 
 被剪掉的真实外键与 `false_negatives` 分开计数；后者表示评估候选范围内漏检的真实外键。为保持兼容，`ground_truth_outside_candidates` 仍提供相同的剪枝计数。
 
-省略 `--candidates` 时，按全部提供的真实外键评估，包括被 Profiler 排除的外键。此时未提供 Profiler 候选集合，`profiler_candidate_count` 和 `pruned_true_foreign_keys` 均为 `null`。
+召回率的分母为提供的真实外键中被 Profiler 保留的部分；被 Profiler 排除的真实外键通过 `pruned_true_foreign_keys` 单独报告。
 
 ## 预处理自己的数据
 

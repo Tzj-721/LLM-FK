@@ -1,5 +1,6 @@
 import argparse
 import json
+from pathlib import Path
 import sys
 
 
@@ -16,9 +17,8 @@ def main(argv=None):
     detect.add_argument("--output", required=True)
     detect.add_argument("--resume", action="store_true")
     evaluate = sub.add_parser("evaluate", help="Evaluate predictions independently of inference")
-    evaluate.add_argument("--predictions", required=True)
+    evaluate.add_argument("--predictions", required=True, help="Prediction CSV; candidates.csv must be in the same directory")
     evaluate.add_argument("--truth", required=True, help="Ground-truth foreign-key CSV; binary labels are also accepted")
-    evaluate.add_argument("--candidates", help="Profiler candidate CSV: restrict evaluation scope and report pruning counts")
     args = parser.parse_args(argv)
     try:
         if args.command == "preprocess":
@@ -31,8 +31,14 @@ def main(argv=None):
             print(json.dumps({"status": result.status, "foreign_keys": len(result.foreign_keys), "usage": result.usage}))
         else:
             from .evaluation import evaluate, read_pairs
+            candidates_path = Path(args.predictions).parent / "candidates.csv"
+            if not candidates_path.is_file():
+                raise FileNotFoundError(
+                    f"Profiler candidates are required for evaluation: {candidates_path}. "
+                    "Keep candidates.csv in the same directory as the prediction CSV."
+                )
             result = evaluate(read_pairs(args.predictions), read_pairs(args.truth, labeled=True),
-                              read_pairs(args.candidates) if args.candidates else None)
+                              read_pairs(candidates_path))
             print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except Exception as exc:
