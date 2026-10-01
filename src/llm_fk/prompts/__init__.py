@@ -146,7 +146,6 @@ class Prompts:
                                        info=self.column_info(pair.target)))
             stats.append(self.render("multi_stats", i=i, **self.pair_values(pair, percentages=True)))
         return self.render("multi", domain=knowledge_for(domain, source.table), source_label=self.column_name(source),
-                           ind_status=self.ind_status(pairs),
                            options="\n".join(f"{i}. {self.column_name(p.target)}" for i, p in enumerate(pairs, 1)),
                            source_info=self.column_info(source), target_info="\n\n".join(targets), stats="\n\n".join(stats))
 
@@ -160,5 +159,4 @@ class Prompts:
                     columns.append(self.render("cycle_column", column=self.column_name(col), info=self.column_info(col)))
             stats.append(self.render("cycle_stats", **names, **self.pair_values(pair, percentages=True)))
         return self.render("cycle", domain=knowledge_for(domain, pairs[0].source.table), path="\n".join(self.edge_name(p) for p in pairs),
-                           ind_status=self.ind_status(pairs),
                            columns="\n\n".join(columns), stats="\n\n".join(stats))
