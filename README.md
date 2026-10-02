@@ -83,10 +83,6 @@ To resume an interrupted run with the same input and configuration:
 python run.py detect --input datasets/northwind --config examples/detect.toml --output runs/northwind --resume
 ```
 
-Sample tables in prompts show at most five rows, with each value limited to its first 25 characters. Textual range values longer than 256 characters are also abbreviated. Truncated values are marked explicitly; stored data and statistical calculations retain the complete values.
-
-Missing model choices, missing content, and refusals are retried using `llm.parse_retries` (default: two retries, three attempts in total). If every attempt is unavailable, Profiler proceeds with an empty key selection; other agents still fail. Explicit Profiler abstentions are accepted immediately. Transport failures, malformed decisions, and truncated output are not converted to an empty key.
-
 Use a new output directory when changing the model settings, prompts, or input.
 
 ### Results and evaluation

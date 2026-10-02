@@ -83,10 +83,6 @@ python run.py detect --input datasets/musicbrainz --config examples/detect.toml 
 python run.py detect --input datasets/northwind --config examples/detect.toml --output runs/northwind --resume
 ```
 
-提示词中的表样本最多展示五行，每个值最多展示前 25 个字符；超过 256 个字符的文本范围值也会缩略。截断内容会明确标记，保存的数据及统计计算仍使用完整值。
-
-接口未返回响应选项（choices）、缺少正文或拒答时，按 `llm.parse_retries` 重试（默认额外重试两次，共尝试三次）。如果每次都没有可用响应，Profiler 按空键选择继续；其他 Agent 仍报错。Profiler 的明确弃选直接接受。连接失败、格式错误或输出截断不会转换为空键。
-
 修改模型设置、提示词或输入后，请使用新的输出目录。
 
 ### 结果与评估
