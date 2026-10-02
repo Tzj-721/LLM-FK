@@ -53,6 +53,10 @@ export OPENAI_API_KEY="YOUR_API_KEY"
 - `llm.concurrency`：模型请求的最大并发数，默认为 `4`。Profiler 按目标表、Refiner 按列对、Verifier 按独立多引用冲突组并行；Interpreter 和循环引用冲突消解串行执行。
 - `[llm.parameters]`：所有 Agent 共用的请求参数。例如取消该节及 `temperature = 0` 的注释，即可统一设置温度。
 
+## 参数配置说明
+
+为了应对实际外键检测中的一些问题，LLM-FK 提供了详细的配置参数，以支持不同的应用场景。默认值、声明主键选择、过滤规则、模型设置、并发及数据源配置详见[参数配置说明](CONFIGURATION.zh.md)。
+
 ## 使用提供的预处理数据
 
 提供**论文采用的五套数据集的预处理结果**。每个数据集目录包含 `prepared.json` 和 `ground_truth.csv`。后者仅列出真实外键关系，采用 `Table_A`、`Column_A`、`Table_B`、`Column_B` 四列（源列 → 目标列），仅用于评估。

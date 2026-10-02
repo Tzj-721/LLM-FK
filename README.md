@@ -53,6 +53,10 @@ The annotated configuration also provides:
 - `llm.concurrency`: maximum simultaneous model requests; `4` by default. Profiler tables, Refiner pairs, and independent Verifier multiple-reference groups run concurrently. Interpreter and cycle resolution run sequentially.
 - `[llm.parameters]`: shared request parameters for every agent. For example, uncomment this section and `temperature = 0` to set temperature for all model calls.
 
+## Configuration guide
+
+To address practical challenges in foreign key detection, LLM-FK provides detailed configuration parameters for different scenarios. See the [configuration guide](CONFIGURATION.md) for defaults, declared-primary-key selection, filtering rules, model settings, concurrency, and data-source configuration.
+
 ## Run with the prepared datasets
 
 We provide **preprocessed results for the five datasets used in the paper**. Each dataset directory contains `prepared.json` and `ground_truth.csv`. The ground-truth file lists only true foreign-key relationships using four columns: `Table_A`, `Column_A`, `Table_B`, and `Column_B` (source → target). It is used for evaluation only.
